@@ -13,6 +13,8 @@ Add the DocMe Tools listing to the VRChat Creator Companion: https://docmevr.git
 3. Press **Hide selected parts** (or Enter in the Scene view). The parts are hidden in one go.
 4. **Undo last** takes back the last selection, or the last hidden part when nothing is selected. **Show all** brings everything back.
 
+A message that has a fix in the guide (a missed click, a part too big to hide) shows a **How to fix** button that opens it on docme.dev.
+
 Hidden parts are folded away by a blendshape on a copy of the mesh, so the original mesh asset stays untouched. If another blendshape pulls a folded part back into view, turn on *Delete hidden parts instead of folding them* under Advanced.
 
 The avatar remembers what was hidden. If the model file is reimported (after an edit in Blender, say), the hidden parts are rebuilt on the new mesh automatically; turn that off under Advanced if you prefer to do it by hand.

@@ -25,7 +25,7 @@ namespace DocMe.HideIslands
                                    out SkinnedMeshRenderer smr, out int vertex, out Vector3 point, out string reason)
         {
             smr = null; vertex = -1; point = default; reason = null;
-            if (root == null) { reason = L.Text("pick.noAvatar"); return false; }
+            if (root == null) { reason = DocMeHelp.Note("pick.noAvatar", L.Text("pick.noAvatar")); return false; }
 
             int unreadable = 0, tested = 0;
             float best = float.MaxValue;
@@ -51,11 +51,11 @@ namespace DocMe.HideIslands
             if (smr != null) return true;
 
             if (unreadable > 0)
-                reason = L.Count(unreadable, "pick.unreadable", unreadable);
+                reason = DocMeHelp.Note("pick.unreadable", L.Count(unreadable, "pick.unreadable", unreadable));
             else if (tested == 0)
-                reason = L.Text("pick.noMesh");
+                reason = DocMeHelp.Note("pick.noMesh", L.Text("pick.noMesh"));
             else
-                reason = L.Text("pick.surface");
+                reason = DocMeHelp.Note("pick.surface", L.Text("pick.surface"));
             return false;
         }
 

@@ -182,3 +182,9 @@ msgstr "Deleted 1 unused mesh file ({1})."
 
 msgid "language.tip"
 msgstr "Language of this window. With NDMF tools installed it's the same setting they use."
+
+msgid "help.button"
+msgstr "How to fix"
+
+msgid "help.button.tip"
+msgstr "Opens the fix for this message in the docme.dev guide."

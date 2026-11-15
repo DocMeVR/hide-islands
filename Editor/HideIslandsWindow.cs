@@ -13,6 +13,7 @@ namespace DocMe.HideIslands
         bool picking;
         bool advanced;
         string log = "";
+        string logKey;
         Vector2 scroll;
         readonly HidePickSession hides = new HidePickSession();
         readonly IslandPreview previews = new IslandPreview();
@@ -107,6 +108,7 @@ namespace DocMe.HideIslands
             int done = 0;
             Busy(L.Count(n, "hide.busy.hiding", n), () => done = hides.HideSelected());
             log = done == n ? "" : L.Text("hide.notHidden", n - done);
+            logKey = null;
         }
 
         void UndoLast()
@@ -172,7 +174,7 @@ namespace DocMe.HideIslands
                     GUILayout.Label(L.Text("hide.pickHelp"), _hint);
                 if (selected > 0) GUILayout.Label(L.Count(selected, "hide.selected", selected), _sel);
                 if (hidden > 0) GUILayout.Label(L.Count(hidden, "hide.hidden", hidden), _ok);
-                if (!string.IsNullOrEmpty(log)) GUILayout.Label(log, _hint);
+                if (!string.IsNullOrEmpty(log)) DocMeHelp.Line(log, _hint, logKey);
             }
 
             advanced = EditorGUILayout.Foldout(advanced, L.Text("advanced"), true);
@@ -229,13 +231,18 @@ namespace DocMe.HideIslands
                     switch (hides.Select(new IslandPick { renderer = r, vertex = vert, point = pt }))
                     {
                         case HidePickSession.SelectResult.Selected:
-                        case HidePickSession.SelectResult.Deselected: log = ""; break;
-                        case HidePickSession.SelectResult.Protected: log = L.Text("hide.protected"); break;
-                        case HidePickSession.SelectResult.TooBig: log = L.Text("hide.tooBig"); break;
-                        default: log = L.Text("hide.unreadable"); break;
+                        case HidePickSession.SelectResult.Deselected: log = ""; logKey = null; break;
+                        case HidePickSession.SelectResult.Protected: log = L.Text("hide.protected"); logKey = "hide.protected"; break;
+                        case HidePickSession.SelectResult.TooBig: log = L.Text("hide.tooBig"); logKey = "hide.tooBig"; break;
+                        default: log = L.Text("hide.unreadable"); logKey = "hide.unreadable"; break;
                     }
                 }
-                else log = why;
+                else
+                {
+                    log = why;
+                    var noted = DocMeHelp.TakeNoted();
+                    logKey = noted.Count > 0 ? noted[noted.Count - 1].key : null;
+                }
                 e.Use(); Repaint(); SceneView.RepaintAll();
             }
         }

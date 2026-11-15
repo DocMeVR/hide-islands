@@ -136,7 +136,7 @@ namespace DocMe.HideIslands
             var hide = avatar.GetComponent<DocMeIslandHide>();
             if (hide == null) return L.Text("reapply.hide.nothing");
             if (hide.appliedAt == 0)
-                return L.Text("reapply.hide.old");
+                return DocMeHelp.Note("reapply.hide.old", L.Text("reapply.hide.old"));
             var picks = new List<DocMePick>(hide.picks);
             bool delete = hide.deleteGeometry, sink = hide.sinkIntoHead;
             HideIslandsCore.Revert(avatar);
@@ -162,7 +162,17 @@ namespace DocMe.HideIslands
             EditorApplication.delayCall += () =>
             {
                 foreach (var a in hit)
-                    if (a != null) Debug.Log($"[DocMe] '{a.name}': source model reimported.\n" + DocMeReapply.ReapplyAll(a), a);
+                {
+                    if (a == null) continue;
+                    DocMeHelp.TakeNoted();
+                    string report = DocMeReapply.ReapplyAll(a);
+                    foreach (var n in DocMeHelp.TakeNoted())
+                    {
+                        var url = DocMeHelp.Url(n.key);
+                        if (url != null) report += "\n" + L.Text("help.button") + ": " + url;
+                    }
+                    Debug.Log($"[DocMe] '{a.name}': source model reimported.\n" + report, a);
+                }
             };
         }
     }

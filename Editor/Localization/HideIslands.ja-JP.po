@@ -243,3 +243,11 @@ msgstr "使われていないメッシュファイルを 1 個削除しました
 #. en: Language of this window. With NDMF tools installed it's the same setting they use.
 msgid "language.tip"
 msgstr "このウィンドウの言語です。NDMFのツールが入っていれば、それと同じ設定を使います。"
+
+#. en: How to fix
+msgid "help.button"
+msgstr "直し方"
+
+#. en: Opens the fix for this message in the docme.dev guide.
+msgid "help.button.tip"
+msgstr "docme.dev のガイドで、このメッセージの直し方を開きます。"

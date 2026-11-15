@@ -157,7 +157,7 @@ namespace DocMe.HideIslands
             bool ok = Apply(avatar, seeds, deleteGeometry, sinkIntoHead, out int verts, out int meshes, out int skipped);
             var sb = new StringBuilder();
             sb.AppendLine(ok ? L.Text("reapply.hide.done", verts) : L.Text("reapply.hide.none"));
-            if (lost + skipped > 0) sb.AppendLine(L.Count(lost + skipped, "reapply.hide.dropped", lost + skipped));
+            if (lost + skipped > 0) sb.AppendLine(DocMeHelp.Note("reapply.hide.dropped", L.Count(lost + skipped, "reapply.hide.dropped", lost + skipped)));
             return sb.ToString().TrimEnd();
         }
     }
