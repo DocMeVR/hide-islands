@@ -251,3 +251,15 @@ msgstr "直し方"
 #. en: Opens the fix for this message in the docme.dev guide.
 msgid "help.button.tip"
 msgstr "docme.dev のガイドで、このメッセージの直し方を開きます。"
+
+#. en: {0} more from this session stay until Unity restarts, so Undo can still bring them back.
+msgid "cleanup.keptForUndo"
+msgstr "このセッションで作られた {0} 個は、元に戻す操作で使えるよう Unity の再起動まで残します。"
+
+#. en: 1 more from this session stays until Unity restarts, so Undo can still bring it back.
+msgid "cleanup.keptForUndo.one"
+msgstr "このセッションで作られた 1 個は、元に戻す操作で使えるよう Unity の再起動まで残します。"
+
+#. en: '{0}' was rebuilt because its model was reimported.
+msgid "reimport.rebuilt"
+msgstr "モデルが再インポートされたので、'{0}'を作り直しました。"

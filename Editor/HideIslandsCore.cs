@@ -30,15 +30,28 @@ namespace DocMe.HideIslands
             return island.Exists(keep.Contains) ? PartKind.Protected : PartKind.Part;
         }
 
+        /// <summary>Hides the picked parts, replacing what was hidden before. When no part can be hidden, the avatar
+        /// keeps its earlier hidden parts.</summary>
         public static bool Apply(GameObject avatar, List<IslandPick> picks, bool deleteGeometry, bool sinkIntoHead,
                                  out int verts, out int meshes, out int skippedProtected)
         {
             verts = meshes = skippedProtected = 0;
             if (avatar == null || picks == null) return false;
+            int v = 0, m = 0, s = 0;
+            bool ok = SafeEdit.Run("Hide Mesh Islands", () => ApplyNow(avatar, picks, deleteGeometry, sinkIntoHead, out v, out m, out s), out var error);
+            if (error != null) Debug.LogException(error);
+            skippedProtected = s;
+            if (ok) { verts = v; meshes = m; }
+            return ok;
+        }
+
+        static bool ApplyNow(GameObject avatar, List<IslandPick> picks, bool deleteGeometry, bool sinkIntoHead,
+                             out int verts, out int meshes, out int skippedProtected)
+        {
+            verts = meshes = skippedProtected = 0;
             if (avatar.GetComponent<DocMeIslandHide>() != null) Revert(avatar);
 
-            Undo.RegisterFullObjectHierarchyUndo(avatar, "Hide Mesh Islands");
-            SourceModel.EnsureGenDir();
+            SafeEdit.Record(avatar, "Hide Mesh Islands");
 
             var perRenderer = new Dictionary<SkinnedMeshRenderer, List<List<int>>>();
             var keepVerts = new Dictionary<SkinnedMeshRenderer, HashSet<int>>();
@@ -84,7 +97,7 @@ namespace DocMe.HideIslands
                 }
                 if (!ok) { Object.DestroyImmediate(work); continue; }
 
-                AssetDatabase.CreateAsset(work, AssetDatabase.GenerateUniqueAssetPath(SourceModel.GenDir + "/" + work.name + ".asset"));
+                GeneratedMeshes.SaveNew(work);
 
                 var entry = new DocMeIslandHide.Entry
                 {
@@ -127,7 +140,7 @@ namespace DocMe.HideIslands
             var marker = avatar != null ? avatar.GetComponent<DocMeIslandHide>() : null;
             if (marker == null) return;
 
-            Undo.RegisterFullObjectHierarchyUndo(avatar, "Revert Hide Mesh Islands");
+            SafeEdit.Record(avatar, "Revert Hide Mesh Islands");
             foreach (var e in marker.entries)
             {
                 if (e.renderer != null)
@@ -135,11 +148,7 @@ namespace DocMe.HideIslands
                     var restore = e.originalMesh != null ? e.originalMesh : SourceModel.Resolve(e.sourcePath, e.sourceMeshName, e.renderer.name);
                     if (restore != null) e.renderer.sharedMesh = restore;
                 }
-                if (e.modifiedMesh != null && !DocMeReapply.IsMeshInUse(e.modifiedMesh, avatar))
-                {
-                    string p = AssetDatabase.GetAssetPath(e.modifiedMesh);
-                    if (!string.IsNullOrEmpty(p)) AssetDatabase.DeleteAsset(p);
-                }
+                GeneratedMeshes.Retire(e.modifiedMesh);
             }
             Undo.DestroyObjectImmediate(marker);
             EditorUtility.SetDirty(avatar);

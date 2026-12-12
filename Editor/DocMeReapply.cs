@@ -139,8 +139,15 @@ namespace DocMe.HideIslands
                 return DocMeHelp.Note("reapply.hide.old", L.Text("reapply.hide.old"));
             var picks = new List<DocMePick>(hide.picks);
             bool delete = hide.deleteGeometry, sink = hide.sinkIntoHead;
-            HideIslandsCore.Revert(avatar);
-            return picks.Count == 0 ? L.Text("reapply.hide.nothing") : HideIslandsCore.Reapply(avatar, picks, delete, sink);
+            string report = null;
+            SafeEdit.Run("Rebuild Hide Mesh Islands", () =>
+            {
+                HideIslandsCore.Revert(avatar);
+                report = picks.Count == 0 ? L.Text("reapply.hide.nothing") : HideIslandsCore.Reapply(avatar, picks, delete, sink);
+                return true;
+            }, out var error);
+            if (error != null) { Debug.LogException(error); return L.Text("reapply.hide.none"); }
+            return report;
         }
     }
 
@@ -171,7 +178,7 @@ namespace DocMe.HideIslands
                         var url = DocMeHelp.Url(n.key);
                         if (url != null) report += "\n" + L.Text("help.button") + ": " + url;
                     }
-                    Debug.Log($"[DocMe] '{a.name}': source model reimported.\n" + report, a);
+                    Debug.Log(L.Text("reimport.rebuilt", a.name) + "\n" + report, a);
                 }
             };
         }

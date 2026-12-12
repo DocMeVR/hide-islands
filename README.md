@@ -23,7 +23,9 @@ Generated meshes are written to `Assets/DocMe Generated/Meshes`.
 
 ### Cleaning up
 
-A face copy with many blendshapes can be hundreds of MB. Undoing a hide with Ctrl+Z, or deleting an avatar copy, leaves its mesh file behind. **Tools > DocMe > Delete Unused Generated Meshes** finds the files no scene, prefab or animation in the project uses any more, says how much space they take, and asks before deleting them. It only looks in the folders the DocMe eye and hide tools write to.
+A face copy with many blendshapes can be hundreds of MB. Mesh files that Show all, a new hide or an undo leave unused stay until Unity next starts, so Undo keeps working. Then the ones no scene, prefab or animation in the project uses are deleted. Files left by a deleted avatar copy wait for the menu below.
+
+**Tools > DocMe > Delete Unused Generated Meshes** finds the files nothing in the project uses, says how much space they take, and asks before deleting them. It skips the files from the current session, and it only looks in the folders the DocMe eye and hide tools write to.
 
 ## Language
 
