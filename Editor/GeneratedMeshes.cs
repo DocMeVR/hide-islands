@@ -10,6 +10,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("DocMe.HideIslands.Tests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("DocMe.EyeInstaller.Tests")]
+
 namespace DocMe.HideIslands
 {
     /// <summary>Mesh files the eye and hide tools wrote that nothing uses any more, such as the copy an install leaves
@@ -23,6 +26,86 @@ namespace DocMe.HideIslands
             { ".unity", ".prefab", ".asset", ".anim", ".controller", ".overridecontroller", ".playable" };
 
         public static List<string> FindUnused() => FindUnused(MeshFiles(Folders), ProjectFiles(), OpenRoots());
+
+        // Meshes written or taken off an avatar are never deleted at once: Undo and Redo may still put them back.
+        // They go on this list, and the first script load of a later editor session (Undo history is empty then)
+        // deletes the ones nothing in the project uses.
+        internal const string WatchFile = "Library/DocMeGenerated/watch.txt";
+        internal const string SessionKey = "DocMe.GeneratedMeshes.session";
+        const string CheckedKey = "DocMe.GeneratedMeshes.checked";
+
+        /// <summary>Saves a new mesh into the generated folder and returns its path.</summary>
+        public static string SaveNew(Mesh mesh)
+        {
+            SourceModel.EnsureGenDir();
+            string path = AssetDatabase.GenerateUniqueAssetPath(SourceModel.GenDir + "/" + mesh.name + ".asset");
+            AssetDatabase.CreateAsset(mesh, path);
+            Watch(path);
+            SafeEdit.Created(path);
+            return path;
+        }
+
+        /// <summary>A generated mesh an avatar stopped using. It stays on disk until a later editor session finds
+        /// that nothing uses it. Meshes outside the generated folder are never touched.</summary>
+        public static void Retire(Mesh mesh)
+        {
+            if (mesh != null) Watch(AssetDatabase.GetAssetPath(mesh));
+        }
+
+        static void Watch(string path)
+        {
+            if (!SourceModel.IsGenerated(path)) return;
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            if (string.IsNullOrEmpty(guid)) return;
+            var session = SessionGuids();
+            if (session.Add(guid)) SessionState.SetString(SessionKey, string.Join(";", session));
+            var listed = ReadWatch();
+            if (listed.Contains(guid)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(WatchFile));
+            File.AppendAllText(WatchFile, guid + "\n");
+        }
+
+        internal static HashSet<string> SessionGuids()
+            => new HashSet<string>(SessionState.GetString(SessionKey, "").Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries));
+
+        internal static HashSet<string> ReadWatch()
+        {
+            try { return File.Exists(WatchFile) ? new HashSet<string>(File.ReadAllLines(WatchFile).Where(l => l.Length > 0)) : new HashSet<string>(); }
+            catch (IOException) { return new HashSet<string>(); }
+        }
+
+        [InitializeOnLoadMethod]
+        static void AtSessionStart()
+        {
+            if (Application.isBatchMode || SessionState.GetBool(CheckedKey, false)) return;
+            SessionState.SetBool(CheckedKey, true);
+            var guids = ReadWatch();
+            if (guids.Count == 0) return;
+            EditorApplication.delayCall += () =>
+            {
+                int deleted = CleanUpWatched(guids, ProjectFiles(), OpenRoots(), out long bytes);
+                if (deleted > 0) Debug.Log(L.Count(deleted, "cleanup.done", deleted, EditorUtility.FormatBytes(bytes)));
+            };
+        }
+
+        /// <summary>Deletes the watched meshes nothing uses and drops every checked one from the list. A mesh made in this
+        /// editor session is skipped and stays listed.</summary>
+        internal static int CleanUpWatched(ICollection<string> guids, IEnumerable<string> files, IEnumerable<GameObject> roots, out long bytes)
+        {
+            var session = SessionGuids();
+            var check = guids.Where(g => !session.Contains(g)).ToList();
+            var paths = check.Select(AssetDatabase.GUIDToAssetPath)
+                             .Where(p => SourceModel.IsGenerated(p) && File.Exists(p)).ToList();
+            var unused = FindUnused(paths, files, roots);
+            bytes = Bytes(unused);
+            int deleted = Delete(unused);
+
+            var keep = ReadWatch();
+            keep.ExceptWith(check);
+            Directory.CreateDirectory(Path.GetDirectoryName(WatchFile));
+            File.WriteAllLines(WatchFile, keep);
+            return deleted;
+        }
 
         /// <summary>The candidates that no file and no object under the roots refers to. Text files are searched for the
         /// candidates' GUIDs directly, several at once (Unity's own GetDependencies took 51 s on a 10,000 file project);
@@ -176,13 +259,18 @@ namespace DocMe.HideIslands
             }
             finally { EditorUtility.ClearProgressBar(); }
 
+            // Undo and Redo may still need what this session made or took off.
+            var session = SessionGuids();
+            int forUndo = unused.RemoveAll(p => session.Contains(AssetDatabase.AssetPathToGUID(p)));
+            string later = forUndo > 0 ? "\n\n" + L.Count(forUndo, "cleanup.keptForUndo", forUndo) : "";
+
             if (unused.Count == 0)
             {
-                EditorUtility.DisplayDialog(L.Text("cleanup.title"), L.Text("cleanup.none"), L.Text("cleanup.ok"));
+                EditorUtility.DisplayDialog(L.Text("cleanup.title"), L.Text("cleanup.none") + later, L.Text("cleanup.ok"));
                 return false;
             }
             string size = EditorUtility.FormatBytes(Bytes(unused));
-            if (!EditorUtility.DisplayDialog(L.Text("cleanup.title"), L.Count(unused.Count, "cleanup.ask", unused.Count, size),
+            if (!EditorUtility.DisplayDialog(L.Text("cleanup.title"), L.Count(unused.Count, "cleanup.ask", unused.Count, size) + later,
                                              L.Text("cleanup.delete"), L.Text("cleanup.keep")))
                 return false;
 
