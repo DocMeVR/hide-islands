@@ -182,3 +182,12 @@ msgstr "Deleted 1 unused mesh file ({1})."
 
 msgid "language.tip"
 msgstr "Language of this window. With NDMF tools installed it's the same setting they use."
+
+msgid "cleanup.keptForUndo"
+msgstr "{0} more from this session stay until Unity restarts, so Undo can still bring them back."
+
+msgid "cleanup.keptForUndo.one"
+msgstr "1 more from this session stays until Unity restarts, so Undo can still bring it back."
+
+msgid "reimport.rebuilt"
+msgstr "'{0}' was rebuilt because its model was reimported."
