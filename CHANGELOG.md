@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/DocMeVR/hide-islands/compare/1.2.0...1.3.0) (2026-12-20)
+
+
+### Features
+
+* **hide:** preserve generated meshes used by saved avatars ([a246da4](https://github.com/DocMeVR/hide-islands/commit/a246da40e80fd2ef50fb53a516fd4a333298c35a))
+* keep generated meshes until nothing uses them ([23fcaeb](https://github.com/DocMeVR/hide-islands/commit/23fcaeb18463f85ace4f4aae4b55c983f3fad19c))
+
 ## [1.2.0](https://github.com/DocMeVR/hide-islands/compare/1.1.0...1.2.0) (2026-11-15)
 
 
