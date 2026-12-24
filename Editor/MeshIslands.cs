@@ -124,14 +124,14 @@ namespace DocMe.HideIslands
             var world = MeshBake.BakeWorldVertices(smr, out var baked);
             Object.DestroyImmediate(baked);
 
-            var adj = BuildWeldedAdjacency(mesh, world);
+            var joined = new WeldedNeighbours(mesh, world);
             var seen = new HashSet<int> { seedVertex };
             var q = new Queue<int>(); q.Enqueue(seedVertex);
             while (q.Count > 0)
             {
                 int v = q.Dequeue(); result.Add(v);
                 if (result.Count > FaceIslandMin) { result.Clear(); return result; }
-                if (adj.TryGetValue(v, out var ns)) foreach (int m in ns) if (seen.Add(m)) q.Enqueue(m);
+                foreach (int m in joined.Of(v)) if (seen.Add(m)) q.Enqueue(m);
             }
 
             Vector3 cen = Vector3.zero;
@@ -159,7 +159,7 @@ namespace DocMe.HideIslands
 
             var world = MeshBake.BakeWorldVertices(smr, out var baked);
             Object.DestroyImmediate(baked);
-            var adj = BuildWeldedAdjacency(smr.sharedMesh, world);
+            var joined = new WeldedNeighbours(smr.sharedMesh, world);
 
             var left = new HashSet<int>(verts);
             var q = new Queue<int>();
@@ -171,7 +171,7 @@ namespace DocMe.HideIslands
                 while (q.Count > 0)
                 {
                     int v = q.Dequeue(); island.Add(v);
-                    if (adj.TryGetValue(v, out var ns)) foreach (int m in ns) if (left.Remove(m)) q.Enqueue(m);
+                    foreach (int m in joined.Of(v)) if (left.Remove(m)) q.Enqueue(m);
                 }
                 result.Add(island);
             }
@@ -184,7 +184,7 @@ namespace DocMe.HideIslands
         public static void ConnectedComponents(Mesh mesh, Vector3[] world, out int[] compId, out List<int> sizes)
         {
             int n = world.Length;
-            var adj = BuildWeldedAdjacency(mesh, world);
+            var joined = new WeldedNeighbours(mesh, world);
 
             compId = new int[n];
             for (int i = 0; i < n; i++) compId[i] = -1;
@@ -198,45 +198,60 @@ namespace DocMe.HideIslands
                 while (q.Count > 0)
                 {
                     int v = q.Dequeue(); count++;
-                    if (adj.TryGetValue(v, out var ns))
-                        foreach (int m in ns) if (compId[m] < 0) { compId[m] = id; q.Enqueue(m); }
+                    foreach (int m in joined.Of(v)) if (compId[m] < 0) { compId[m] = id; q.Enqueue(m); }
                 }
                 sizes.Add(count);
             }
         }
 
-        static Dictionary<int, List<int>> BuildWeldedAdjacency(Mesh mesh, Vector3[] world)
+        /// <summary>What a flood fill reaches from a vertex: the corners of its triangles and the vertices on the same
+        /// spot (0.1 mm). Good for one fill or one pass over the mesh: a spot is handed out once, because avatars hide
+        /// parts by scaling a bone to zero, which puts tens of thousands of vertices on one spot.</summary>
+        sealed class WeldedNeighbours
         {
-            int n = world.Length;
-            var tris = mesh.triangles;
-            var adj = new Dictionary<int, List<int>>(n);
-            void Link(int a, int b)
+            readonly List<int>[] corners;
+            readonly List<int>[] spot;
+
+            public WeldedNeighbours(Mesh mesh, Vector3[] world)
             {
-                if (!adj.TryGetValue(a, out var l)) { l = new List<int>(); adj[a] = l; }
-                if (!l.Contains(b)) l.Add(b);
-            }
-            for (int t = 0; t < tris.Length; t += 3)
-            {
-                int a = tris[t], b = tris[t + 1], c = tris[t + 2];
-                Link(a, b); Link(b, a); Link(b, c); Link(c, b); Link(a, c); Link(c, a);
+                int n = world.Length;
+                corners = new List<int>[n];
+                spot = new List<int>[n];
+
+                var tris = mesh.triangles;
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    Link(a, b); Link(b, a); Link(b, c); Link(c, b); Link(a, c); Link(c, a);
+                }
+
+                var grid = new Dictionary<Vector3Int, List<int>>(n);
+                for (int i = 0; i < n; i++)
+                {
+                    var k = new Vector3Int(Mathf.RoundToInt(world[i].x * 10000f),
+                                           Mathf.RoundToInt(world[i].y * 10000f),
+                                           Mathf.RoundToInt(world[i].z * 10000f));
+                    if (!grid.TryGetValue(k, out var l)) { l = new List<int>(); grid[k] = l; }
+                    l.Add(i);
+                    spot[i] = l;
+                }
             }
 
-            var grid = new Dictionary<Vector3Int, List<int>>(n);
-            for (int i = 0; i < n; i++)
+            void Link(int a, int b)
             {
-                var k = new Vector3Int(Mathf.RoundToInt(world[i].x * 10000f),
-                                       Mathf.RoundToInt(world[i].y * 10000f),
-                                       Mathf.RoundToInt(world[i].z * 10000f));
-                if (!grid.TryGetValue(k, out var l)) { l = new List<int>(); grid[k] = l; }
-                l.Add(i);
+                var l = corners[a] ?? (corners[a] = new List<int>());
+                if (!l.Contains(b)) l.Add(b);
             }
-            foreach (var kv in grid)
+
+            public IEnumerable<int> Of(int v)
             {
-                var l = kv.Value;
-                for (int a = 0; a < l.Count; a++)
-                    for (int b = a + 1; b < l.Count; b++) { Link(l[a], l[b]); Link(l[b], l[a]); }
+                if (corners[v] != null) foreach (int m in corners[v]) yield return m;
+                var same = spot[v];
+                if (same.Count == 0) yield break;
+                var all = same.ToArray();
+                same.Clear();
+                foreach (int m in all) yield return m;
             }
-            return adj;
         }
     }
 }
