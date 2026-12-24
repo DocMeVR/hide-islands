@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/DocMeVR/hide-islands/compare/1.4.0...1.4.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **hide:** no more freeze on avatars with thousands of vertices on one spot ([4b4cd92](https://github.com/DocMeVR/hide-islands/commit/4b4cd92d519cf73275cc4bcd79078df4fc3d8eba))
+
 ## [1.4.0](https://github.com/DocMeVR/hide-islands/compare/1.3.1...1.4.0) (2026-12-24)
 
 
