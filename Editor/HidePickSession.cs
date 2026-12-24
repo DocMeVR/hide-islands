@@ -31,6 +31,9 @@ namespace DocMe.HideIslands
             get { var h = avatar != null ? avatar.GetComponent<DocMeIslandHide>() : null; return h != null ? h.picks.Count : 0; }
         }
 
+        /// <summary>True when parts are hidden, also by an older version that saved no picks.</summary>
+        public bool AnyHidden => avatar != null && avatar.GetComponent<DocMeIslandHide>() != null;
+
         /// <summary>Adds the clicked part to the selection, or takes it out again when it is already selected.</summary>
         public SelectResult Select(IslandPick seed)
         {

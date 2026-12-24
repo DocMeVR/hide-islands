@@ -162,7 +162,7 @@ namespace DocMe.HideIslands
                         using (new EditorGUI.DisabledScope(hidden == 0 && selected == 0))
                             if (GUILayout.Button(GC("hide.undo"), GUILayout.Width(100), GUILayout.Height(22)))
                                 UndoLast();
-                        using (new EditorGUI.DisabledScope(hidden == 0))
+                        using (new EditorGUI.DisabledScope(!hides.AnyHidden))
                             if (GUILayout.Button(GC("hide.showAll"), GUILayout.Width(90), GUILayout.Height(22)))
                                 Busy(L.Text("hide.busy.showAll"), hides.Clear);
                         GUILayout.FlexibleSpace();
