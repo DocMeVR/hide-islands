@@ -114,7 +114,6 @@ namespace DocMe.HideIslands
 
             marker.sourceHash = SourceModel.Hash(marker.entries.Select(e => e.sourcePath));
             EditorUtility.SetDirty(avatar);
-            AssetDatabase.SaveAssets();
             return meshes > 0;
         }
 
@@ -165,6 +164,9 @@ namespace DocMe.HideIslands
             {
                 if (e.renderer != null)
                 {
+                    // The renderer keeps weights past the end of its mesh, and a later version of the model may have a shape there.
+                    int shape = e.renderer.sharedMesh != null && !string.IsNullOrEmpty(e.blendShapeName) ? e.renderer.sharedMesh.GetBlendShapeIndex(e.blendShapeName) : -1;
+                    if (shape >= 0) e.renderer.SetBlendShapeWeight(shape, 0f);
                     var restore = e.originalMesh != null ? e.originalMesh : SourceModel.Resolve(e.sourcePath, e.sourceMeshName, e.renderer.name);
                     if (restore != null) e.renderer.sharedMesh = restore;
                 }
@@ -172,7 +174,6 @@ namespace DocMe.HideIslands
             }
             Undo.DestroyObjectImmediate(marker);
             EditorUtility.SetDirty(avatar);
-            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Hides the parts behind stored picks again on the current mesh. Returns a short report.</summary>

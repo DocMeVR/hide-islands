@@ -44,6 +44,24 @@ namespace DocMe.HideIslands.Tests
         }
 
         [Test]
+        public void ShowAllLeavesNoShapeSwitchedOn()
+        {
+            var body = avatar.GetComponent<SkinnedMeshRenderer>();
+            foreach (var m in new[] { original, hiddenMesh }) m.vertices = new[] { Vector3.zero, Vector3.up, Vector3.right };
+            hiddenMesh.AddBlendShapeFrame("DocMe_HideIslands", 100f, new Vector3[3], null, null);
+            body.sharedMesh = hiddenMesh;
+            body.SetBlendShapeWeight(0, 100f);
+            avatar.AddComponent<DocMeIslandHide>().entries.Add(new DocMeIslandHide.Entry
+                { renderer = body, originalMesh = original, modifiedMesh = hiddenMesh, blendShapeName = "DocMe_HideIslands" });
+
+            new HidePickSession { avatar = avatar }.Clear();
+            original.AddBlendShapeFrame("Added to the model later", 100f, new Vector3[3], null, null);
+
+            Assert.AreSame(original, body.sharedMesh);
+            Assert.AreEqual(0f, body.GetBlendShapeWeight(0));
+        }
+
+        [Test]
         public void TheListFollowsUndoAndRedo()
         {
             var body = avatar.GetComponent<SkinnedMeshRenderer>();
