@@ -77,8 +77,7 @@ namespace DocMe.HideIslands
             marker.appliedAt = System.DateTime.UtcNow.Ticks;
             foreach (var p in used) marker.picks.Add(SourceModel.ToPick(avatar, "", p));
 
-            var anim = avatar.GetComponentInChildren<Animator>();
-            var head = anim != null && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.Head) : null;
+            var head = Head(avatar);
 
             foreach (var kv in perRenderer)
             {
@@ -117,6 +116,27 @@ namespace DocMe.HideIslands
             EditorUtility.SetDirty(avatar);
             AssetDatabase.SaveAssets();
             return meshes > 0;
+        }
+
+        /// <summary>The head bone. Unity only answers for an Animator that is switched on, so for the others its name comes
+        /// from the rig's own description. An outfit's bone of the same name sits deeper down.</summary>
+        internal static Transform Head(GameObject avatar)
+        {
+            var anim = avatar.GetComponentInChildren<Animator>();
+            if (anim == null) anim = avatar.GetComponentInChildren<Animator>(true);
+            if (anim == null || anim.avatar == null || !anim.avatar.isHuman) return null;
+            if (anim.isActiveAndEnabled) return anim.GetBoneTransform(HumanBodyBones.Head);
+
+            string name = anim.avatar.humanDescription.human?.FirstOrDefault(h => h.humanName == "Head").boneName;
+            if (string.IsNullOrEmpty(name)) return null;
+            var level = new List<Transform> { anim.transform };
+            while (level.Count > 0)
+            {
+                var found = level.Find(t => t.name == name);
+                if (found != null) return found;
+                level = level.SelectMany(t => t.Cast<Transform>()).ToList();
+            }
+            return null;
         }
 
         static HashSet<int> Protected(GameObject avatar, SkinnedMeshRenderer smr)

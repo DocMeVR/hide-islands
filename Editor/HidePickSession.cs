@@ -18,6 +18,7 @@ namespace DocMe.HideIslands
         readonly List<IslandPick> picks = new List<IslandPick>();
         readonly List<IslandPick> pending = new List<IslandPick>();
         readonly List<HashSet<int>> pendingIslands = new List<HashSet<int>>();
+        long read = -1;   // the state of the avatar the picks belong to
 
         /// <summary>Parts hidden on the avatar, as seeds.</summary>
         public IReadOnlyList<IslandPick> Picks => picks;
@@ -30,6 +31,15 @@ namespace DocMe.HideIslands
         {
             get { var h = avatar != null ? avatar.GetComponent<DocMeIslandHide>() : null; return h != null ? h.picks.Count : 0; }
         }
+
+        /// <summary>True when parts are hidden, also by an older version that saved no picks.</summary>
+        public bool AnyHidden => Marker != null;
+
+        DocMeIslandHide Marker => avatar != null ? avatar.GetComponent<DocMeIslandHide>() : null;
+        long State => Marker != null ? Marker.appliedAt : -1;
+
+        /// <summary>Reads the hidden parts again when Undo, Redo or another window changed them since.</summary>
+        public void Sync() { if (State != read) Reload(); }
 
         /// <summary>Adds the clicked part to the selection, or takes it out again when it is already selected.</summary>
         public SelectResult Select(IslandPick seed)
@@ -57,11 +67,12 @@ namespace DocMe.HideIslands
         public int HideSelected()
         {
             if (pending.Count == 0 || avatar == null) return 0;
-            if (picks.Count == 0 && Count > 0) Reload();
+            Sync();
             int before = Count;
             picks.AddRange(pending);
             ClearSelection();
             HideIslandsCore.Apply(avatar, picks, deleteGeometry, sinkIntoHead, out _, out _, out _);
+            read = State;
             if (Count < picks.Count) Reload(); // a part the rebuild could not use drops out of the list
             SceneView.RepaintAll();
             return Count - before;
@@ -82,7 +93,8 @@ namespace DocMe.HideIslands
                 SceneView.RepaintAll();
                 return;
             }
-            if (picks.Count == 0) { Reload(); if (picks.Count == 0) return; }
+            Sync();
+            if (picks.Count == 0) return;
             picks.RemoveAt(picks.Count - 1);
             Reapply();
         }
@@ -93,6 +105,7 @@ namespace DocMe.HideIslands
             ClearSelection();
             picks.Clear();
             HideIslandsCore.Revert(avatar);
+            read = State;
             SceneView.RepaintAll();
         }
 
@@ -100,18 +113,20 @@ namespace DocMe.HideIslands
         {
             if (picks.Count == 0) HideIslandsCore.Revert(avatar);
             else HideIslandsCore.Apply(avatar, picks, deleteGeometry, sinkIntoHead, out _, out _, out _);
+            read = State;
             SceneView.RepaintAll();
         }
 
         /// <summary>Drop the in-memory lists (the avatar changed); what is on the avatar stays.</summary>
-        public void Forget() { picks.Clear(); ClearSelection(); }
+        public void Forget() { picks.Clear(); read = -1; ClearSelection(); }
 
         /// <summary>Picks stored on the avatar, turned back into clickable seeds. Resolved against the mesh
         /// as it was before hiding, since the hidden pieces are gone from the current one.</summary>
         public void Reload()
         {
             picks.Clear();
-            var h = avatar != null ? avatar.GetComponent<DocMeIslandHide>() : null;
+            read = State;
+            var h = Marker;
             if (h == null) return;
             deleteGeometry = h.deleteGeometry;
             sinkIntoHead = h.sinkIntoHead;
