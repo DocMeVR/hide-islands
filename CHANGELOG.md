@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1](https://github.com/DocMeVR/hide-islands/compare/1.3.0...1.3.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **hide:** enable Show all for parts an older version hid ([9b25b53](https://github.com/DocMeVR/hide-islands/commit/9b25b539d58a4ad964ef50280224796483c433fd))
+* **hide:** update the pick list after undo and find the head of switched-off avatars ([1fd1b5c](https://github.com/DocMeVR/hide-islands/commit/1fd1b5caf73335785308c49082ad8f5cef7b7d77))
+
 ## [1.3.0](https://github.com/DocMeVR/hide-islands/compare/1.2.0...1.3.0) (2026-12-20)
 
 
