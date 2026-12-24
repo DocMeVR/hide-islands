@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/DocMeVR/hide-islands/compare/1.3.1...1.4.0) (2026-12-24)
+
+
+### Features
+
+* **help:** How to fix buttons that open the guide's fix for a message ([9c8c0f6](https://github.com/DocMeVR/hide-islands/commit/9c8c0f6e0658ea927ddf22e998e2829003ee59c6))
+
 ## [1.3.1](https://github.com/DocMeVR/hide-islands/compare/1.3.0...1.3.1) (2026-12-24)
 
 
