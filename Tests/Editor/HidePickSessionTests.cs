@@ -44,6 +44,45 @@ namespace DocMe.HideIslands.Tests
         }
 
         [Test]
+        public void TheListFollowsUndoAndRedo()
+        {
+            var body = avatar.GetComponent<SkinnedMeshRenderer>();
+            original.vertices = new[] { Vector3.zero, Vector3.up * 0.01f, Vector3.right * 0.01f };
+            original.triangles = new[] { 0, 1, 2 };
+            body.sharedMesh = original;
+            void Hide(long at)
+            {
+                var marker = avatar.AddComponent<DocMeIslandHide>();
+                marker.appliedAt = at;
+                marker.picks.Add(new DocMePick { renderer = body, avatarLocalPoint = Vector3.zero });
+            }
+            Hide(1);
+            var hides = new HidePickSession { avatar = avatar };
+            hides.Sync();
+            Assert.AreEqual(1, hides.Picks.Count);
+
+            Object.DestroyImmediate(avatar.GetComponent<DocMeIslandHide>());   // as Undo does
+            hides.Sync();
+            Assert.AreEqual(0, hides.Picks.Count);
+
+            Hide(1);
+            hides.Sync();
+            Assert.AreEqual(1, hides.Picks.Count);
+        }
+
+        [Test]
+        public void ASwitchedOffAvatarKeepsItsHeadBone()
+        {
+            using (var rig = new HumanRig())
+            {
+                Assert.AreSame(rig.head, HideIslandsCore.Head(rig.root));
+                rig.root.SetActive(false);
+                Assert.AreSame(rig.head, HideIslandsCore.Head(rig.root));
+            }
+            Assert.IsNull(HideIslandsCore.Head(avatar));
+        }
+
+        [Test]
         public void WithoutHiddenPartsThereIsNothingToShow()
         {
             Assert.IsFalse(new HidePickSession { avatar = avatar }.AnyHidden);

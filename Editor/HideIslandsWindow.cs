@@ -31,12 +31,21 @@ namespace DocMe.HideIslands
             if (avatar == null) avatar = LoadSavedAvatar() ?? AvatarFromSelection();
             OnAvatarSet();
             SceneView.duringSceneGui += OnSceneGUI;
+            Undo.undoRedoPerformed += OnUndoRedo;
+        }
+
+        void OnUndoRedo()
+        {
+            hides.Sync();
+            previews.Clear();
+            Repaint();
         }
 
         void OnDisable()
         {
             Save();
             SceneView.duringSceneGui -= OnSceneGUI;
+            Undo.undoRedoPerformed -= OnUndoRedo;
             previews.Clear();
             picking = false;
         }
@@ -60,7 +69,7 @@ namespace DocMe.HideIslands
             for (var p = Selection.activeTransform; p != null; p = p.parent)
             {
                 var anim = p.GetComponent<Animator>();
-                if (anim != null && anim.isHuman) return p.gameObject;
+                if (anim != null && anim.avatar != null && anim.avatar.isHuman) return p.gameObject;
             }
             return null;
         }
