@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.2](https://github.com/DocMeVR/hide-islands/compare/1.4.1...1.4.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hide:** leave no hidden blendshape value behind ([0821ce7](https://github.com/DocMeVR/hide-islands/commit/0821ce73d8f342bbdacd4577fd8bde9ebe548425))
+
 ## [1.4.1](https://github.com/DocMeVR/hide-islands/compare/1.4.0...1.4.1) (2026-12-24)
 
 
