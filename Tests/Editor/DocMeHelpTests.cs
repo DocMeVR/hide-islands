@@ -12,6 +12,8 @@ namespace DocMe.HideIslands.Tests
             "done.modelChanged", "done.meshMissing", "reapply.failed", "report.nothing", "reapply.dropped",
             "pick.unreadable", "pick.noMesh", "hide.tooBig", "hide.protected", "hide.unreadable",
             "reapply.hide.dropped", "reapply.hide.old",
+            "eyes.pick.face", "look.matchIris.eyeballs", "look.socket.none", "look.tooBig", "look.reactToBlink.none",
+            "apply.oneEye", "apply.noBlink", "apply.originalsVisible",
         };
 
         [SetUp, TearDown]
