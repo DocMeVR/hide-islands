@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/DocMeVR/hide-islands/compare/1.4.2...1.5.0) (2026-12-26)
+
+
+### Features
+
+* **help:** give the eye installer's install and look warnings a guide page ([33004ea](https://github.com/DocMeVR/hide-islands/commit/33004eab5e7aa7f2b01442e9e2fbf61475d89f46))
+
 ## [1.4.2](https://github.com/DocMeVR/hide-islands/compare/1.4.1...1.4.2) (2026-12-25)
 
 
